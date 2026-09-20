@@ -198,7 +198,7 @@ function ExerciseDemo({title,videoId,desc,demo,t}){
   return <div>
     {demo&&demo.gif
       ? <div style={{width:"100%",borderRadius:16,overflow:"hidden",background:"#fff",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center"}}><img src={demo.gif} alt={title} style={{width:"100%",maxHeight:340,objectFit:"contain",display:"block"}} /></div>
-      : <a href={"https://www.youtube.com/results?search_query="+encodeURIComponent(title+" exercise form")} target="_blank" rel="noopener noreferrer" style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,width:"100%",height:140,borderRadius:16,background:t.card,border:"1px solid "+t.cardBorder,marginBottom:12,textDecoration:"none"}}><div style={{fontSize:30}}>▶</div><div style={{fontSize:13,color:t.accentText,fontWeight:700}}>Watch on YouTube</div><div style={{fontSize:11,color:t.textMuted}}>No demo clip for this one yet</div></a>}
+      : <a href={(demo&&demo.video)?demo.video:("https://www.youtube.com/results?search_query="+encodeURIComponent(title+" exercise form"))} target="_blank" rel="noopener noreferrer" style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,width:"100%",height:140,borderRadius:16,background:t.card,border:"1px solid "+t.cardBorder,marginBottom:12,textDecoration:"none"}}><div style={{fontSize:30}}>▶</div><div style={{fontSize:13,color:t.accentText,fontWeight:700}}>Watch on YouTube</div><div style={{fontSize:11,color:t.textMuted}}>{(demo&&demo.video)?"Tap to open the demo video":"No demo clip for this one yet"}</div></a>}
     {demo&&(demo.target||(demo.secondary&&demo.secondary.length))?<div style={{marginBottom:14}}><Label>Muscles Worked</Label><div>{demo.target&&<MuscleTag label={demo.target} primary={true} t={t} />}{(demo.secondary||[]).map((m,i)=><MuscleTag key={i} label={m} primary={false} t={t} />)}</div></div>:null}
     {guide
       ? <FormGuideBlock guide={guide} t={t} />
@@ -211,7 +211,9 @@ function ExerciseDemo({title,videoId,desc,demo,t}){
       {!tips&&<button onClick={getTips} disabled={tipsLoading} style={{width:"100%",padding:"12px",background:t.accentMuted,border:"1px solid "+t.accentBorder,borderRadius:12,color:t.accentText,fontSize:13,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>{tipsLoading?<><span style={{display:"inline-block",width:14,height:14,border:"2px solid "+t.accentBorder,borderTopColor:t.accentText,borderRadius:"50%",animation:"spin 0.8s linear infinite"}} />Getting tips...</>:"✨ AI Form Tips"}</button>}
       {tips&&<div style={{background:t.accentMuted,border:"1px solid "+t.accentBorder,borderRadius:14,padding:"14px 16px",textAlign:"left"}}><Label>✨ Coach Tips</Label>{tips.map((tip,i)=><div key={i} style={{fontSize:13,color:t.text,lineHeight:1.6,marginBottom:6,display:"flex",gap:8}}><span style={{color:t.accentText,fontWeight:700}}>•</span><span>{tip}</span></div>)}</div>}
     </div>
-    {demo&&demo.gif&&<a href={"https://www.youtube.com/results?search_query="+encodeURIComponent(title+" exercise form")} target="_blank" rel="noopener noreferrer" style={{display:"block",textAlign:"center",fontSize:12,color:t.textMuted,marginTop:12,textDecoration:"none"}}>Prefer a video? Watch on YouTube ↗</a>}
+    {demo&&demo.gif&&(demo.video
+      ? <a href={demo.video} target="_blank" rel="noopener noreferrer" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",padding:"13px",marginTop:12,borderRadius:12,background:t.accentMuted,border:"1px solid "+t.accentBorder,color:t.accentText,fontSize:13.5,fontWeight:700,textDecoration:"none"}}><span style={{fontSize:16}}>▶</span>Watch the video on YouTube ↗</a>
+      : <a href={"https://www.youtube.com/results?search_query="+encodeURIComponent(title+" exercise form")} target="_blank" rel="noopener noreferrer" style={{display:"block",textAlign:"center",fontSize:12,color:t.textMuted,marginTop:12,textDecoration:"none"}}>Prefer a video? Watch on YouTube ↗</a>)}
   </div>;
 }
 let nextId=200;
@@ -359,10 +361,18 @@ export default function FitStud() {
     if(exLib)return;
     (async()=>{
       try{
-        const{data}=await supabase.from("exercise_library").select("name,target,secondary_muscles,local_gif_url,instructions");
+        const rows=[];
+        for(let pg=0;pg<8;pg++){
+          const from=pg*1000;
+          const r=await supabase.from("exercise_library").select("name,target,secondary_muscles,local_gif_url,video_url,instructions").order("name").range(from,from+999);
+          const got=(r&&r.data)||[];
+          for(let k=0;k<got.length;k++)rows.push(got[k]);
+          if(got.length<1000)break;
+        }
+        const data=rows;
         if(data){
           const map={};
-          data.forEach(r=>{const k=keyName(r.name);if(k&&r.local_gif_url)map[k]={gif:r.local_gif_url,target:r.target||"",secondary:Array.isArray(r.secondary_muscles)?r.secondary_muscles.slice(0,4):[],instructions:Array.isArray(r.instructions)?r.instructions.slice(0,6):[]};});
+          data.forEach(r=>{const k=keyName(r.name);if(k&&(r.local_gif_url||r.video_url))map[k]={gif:r.local_gif_url||"",video:r.video_url||"",target:r.target||"",secondary:Array.isArray(r.secondary_muscles)?r.secondary_muscles.slice(0,4):[],instructions:Array.isArray(r.instructions)?r.instructions.slice(0,6):[]};});
           setExLib(map);save("fs_exlib_v1",map);
         }
       }catch(e){console.log("Exercise library load error",e);}
@@ -1556,7 +1566,7 @@ export default function FitStud() {
           {authMode==="login"?"No account? ":"Have an account? "}
           <span onClick={()=>setAuthMode(authMode==="login"?"signup":"login")} style={{color:"#D4AF37",cursor:"pointer",fontWeight:700}}>{authMode==="login"?"Sign up free":"Login"}</span>
         </div>
-        <div style={{textAlign:"center",marginTop:10,fontSize:11,color:"#3f3f46",letterSpacing:1}}>v9</div>
+        <div style={{textAlign:"center",marginTop:10,fontSize:11,color:"#3f3f46",letterSpacing:1}}>v10</div>
         <div style={{position:"absolute",bottom:0,left:0,right:0,height:2,background:"linear-gradient(90deg,transparent,#D4AF37,transparent)"}} />
       </div>}
 
