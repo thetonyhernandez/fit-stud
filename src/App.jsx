@@ -195,8 +195,11 @@ function ExerciseDemo({title,videoId,desc,demo,t}){
     }catch(e){setTips(["Could not load tips right now — follow the demo above."]);}
     setTipsLoading(false);
   };
+  const clip=(demo&&demo.video&&(/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(demo.video)||demo.video.indexOf("/exercise-clips/")>-1))?demo.video:"";
   return <div>
-    {demo&&demo.gif
+    {clip
+      ? <div style={{width:"100%",borderRadius:16,overflow:"hidden",background:"#000",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center"}}><video key={clip} src={clip} autoPlay muted loop playsInline controls preload="auto" style={{display:"block",maxWidth:"100%",maxHeight:"62vh",width:"auto",height:"auto",objectFit:"contain",background:"#000"}} /></div>
+      : demo&&demo.gif
       ? <div style={{width:"100%",borderRadius:16,overflow:"hidden",background:"#fff",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center"}}><img src={demo.gif} alt={title} style={{width:"100%",maxHeight:340,objectFit:"contain",display:"block"}} /></div>
       : <a href={(demo&&demo.video)?demo.video:("https://www.youtube.com/results?search_query="+encodeURIComponent(title+" exercise form"))} target="_blank" rel="noopener noreferrer" style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,width:"100%",height:140,borderRadius:16,background:t.card,border:"1px solid "+t.cardBorder,marginBottom:12,textDecoration:"none"}}><div style={{fontSize:30}}>▶</div><div style={{fontSize:13,color:t.accentText,fontWeight:700}}>Watch on YouTube</div><div style={{fontSize:11,color:t.textMuted}}>{(demo&&demo.video)?"Tap to open the demo video":"No demo clip for this one yet"}</div></a>}
     {demo&&(demo.target||(demo.secondary&&demo.secondary.length))?<div style={{marginBottom:14}}><Label>Muscles Worked</Label><div>{demo.target&&<MuscleTag label={demo.target} primary={true} t={t} />}{(demo.secondary||[]).map((m,i)=><MuscleTag key={i} label={m} primary={false} t={t} />)}</div></div>:null}
@@ -211,7 +214,7 @@ function ExerciseDemo({title,videoId,desc,demo,t}){
       {!tips&&<button onClick={getTips} disabled={tipsLoading} style={{width:"100%",padding:"12px",background:t.accentMuted,border:"1px solid "+t.accentBorder,borderRadius:12,color:t.accentText,fontSize:13,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>{tipsLoading?<><span style={{display:"inline-block",width:14,height:14,border:"2px solid "+t.accentBorder,borderTopColor:t.accentText,borderRadius:"50%",animation:"spin 0.8s linear infinite"}} />Getting tips...</>:"✨ AI Form Tips"}</button>}
       {tips&&<div style={{background:t.accentMuted,border:"1px solid "+t.accentBorder,borderRadius:14,padding:"14px 16px",textAlign:"left"}}><Label>✨ Coach Tips</Label>{tips.map((tip,i)=><div key={i} style={{fontSize:13,color:t.text,lineHeight:1.6,marginBottom:6,display:"flex",gap:8}}><span style={{color:t.accentText,fontWeight:700}}>•</span><span>{tip}</span></div>)}</div>}
     </div>
-    {demo&&demo.gif&&(demo.video
+    {!clip&&demo&&demo.gif&&(demo.video
       ? <a href={demo.video} target="_blank" rel="noopener noreferrer" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",padding:"13px",marginTop:12,borderRadius:12,background:t.accentMuted,border:"1px solid "+t.accentBorder,color:t.accentText,fontSize:13.5,fontWeight:700,textDecoration:"none"}}><span style={{fontSize:16}}>▶</span>Watch the video on YouTube ↗</a>
       : <a href={"https://www.youtube.com/results?search_query="+encodeURIComponent(title+" exercise form")} target="_blank" rel="noopener noreferrer" style={{display:"block",textAlign:"center",fontSize:12,color:t.textMuted,marginTop:12,textDecoration:"none"}}>Prefer a video? Watch on YouTube ↗</a>)}
   </div>;
