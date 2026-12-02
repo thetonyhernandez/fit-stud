@@ -230,7 +230,7 @@ export default function FitStud() {
   const [selectedDateKey,setSelectedDateKey]=useState(()=>dayKeyOf(new Date()));
   const dayReelRef=useRef(null),selDayRef=useRef(null),reelMounted=useRef(false);
   useEffect(()=>{if(view!=="week")return;const run=()=>{const c=dayReelRef.current,el=selDayRef.current;if(!c||!el)return;const left=el.offsetLeft-(c.clientWidth-el.clientWidth)/2;c.scrollTo({left,behavior:reelMounted.current?"smooth":"auto"});reelMounted.current=true;};const r=requestAnimationFrame(()=>requestAnimationFrame(run));return ()=>cancelAnimationFrame(r);},[selectedDateKey,view]);
-  useEffect(()=>{const resetToToday=()=>{const d=new Date();setSelectedDay(DAYS[d.getDay()]);setSelectedDateKey(dayKeyOf(d));};const onVis=()=>{if(document.visibilityState==="visible")resetToToday();};document.addEventListener("visibilitychange",onVis);return ()=>document.removeEventListener("visibilitychange",onVis);},[]);
+  useEffect(()=>{let hiddenAt=0,hiddenDay=dayKeyOf(new Date());const resetToToday=()=>{const d=new Date();setSelectedDay(DAYS[d.getDay()]);setSelectedDateKey(dayKeyOf(d));};const onVis=()=>{if(document.visibilityState==="hidden"){hiddenAt=Date.now();hiddenDay=dayKeyOf(new Date());return;}if(document.visibilityState==="visible"){const away=hiddenAt?Date.now()-hiddenAt:0;if(away>=600000||dayKeyOf(new Date())!==hiddenDay)resetToToday();}};document.addEventListener("visibilitychange",onVis);return ()=>document.removeEventListener("visibilitychange",onVis);},[]);
   const shiftSel=delta=>{const p=selectedDateKey.split("-").map(Number);const nd=new Date(p[0],p[1]-1,p[2]+delta);const tw=new Date();const diff=Math.round((new Date(nd.getFullYear(),nd.getMonth(),nd.getDate())-new Date(tw.getFullYear(),tw.getMonth(),tw.getDate()))/86400000);if(Math.abs(diff)>28)return;setSelectedDateKey(dayKeyOf(nd));setSelectedDay(DAYS[nd.getDay()]);};
   const [workouts,setWorkouts]=useState(()=>load("fs_workouts",null));
   const [setData,setSetDataState]=useState(()=>load("fs_setdata",{}));
@@ -361,7 +361,6 @@ export default function FitStud() {
 
   // Load exercise demo library (GIFs + muscles + instructions) once, cache locally
   useEffect(()=>{
-    if(exLib)return;
     (async()=>{
       try{
         const rows=[];
